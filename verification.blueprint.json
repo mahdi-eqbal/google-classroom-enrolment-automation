@@ -1,0 +1,268 @@
+{
+  "name": "Classroom membership verification",
+  "flow": [
+    {
+      "id": 3,
+      "module": "google-sheets:filterRows",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "from": "drive",
+        "valueRenderOption": "FORMATTED_VALUE",
+        "dateTimeRenderOption": "FORMATTED_STRING",
+        "spreadsheetId": "REPLACE_WITH_TEST_SHEET_ID",
+        "sheetId": "Enrolments",
+        "includesHeaders": true,
+        "tableFirstRow": "A1:CZ1",
+        "filter": [
+          [
+            {
+              "a": "A",
+              "o": "text:equal",
+              "b": "ENR-001"
+            }
+          ]
+        ],
+        "sortOrder": "asc"
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 8,
+      "module": "builtin:BasicRouter",
+      "version": 1,
+      "mapper": null,
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      },
+      "routes": [
+        {
+          "flow": [
+            {
+              "id": 2,
+              "module": "http:MakeRequest",
+              "version": 4,
+              "parameters": {
+                "authenticationType": "oAuth",
+                "tlsType": ""
+              },
+              "mapper": {
+                "url": "https://classroom.googleapis.com/v1/courses/{{3.`4`}}/students/{{3.`2`}}",
+                "method": "get",
+                "parseResponse": true,
+                "stopOnHttpError": true,
+                "timeout": "40",
+                "allowRedirects": true,
+                "shareCookies": false,
+                "requestCompressedContent": true
+              },
+              "metadata": {
+                "designer": {
+                  "x": 600,
+                  "y": 0
+                }
+              },
+              "filter": {
+                "name": "Unique and unverified",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{3.`__IMTLENGTH__`}}",
+                      "o": "text:equal",
+                      "b": "1"
+                    },
+                    {
+                      "a": "{{3.`7`}}",
+                      "o": "text:equal",
+                      "b": "INVITED"
+                    },
+                    {
+                      "a": "{{3.`9`}}",
+                      "o": "text:equal",
+                      "b": "ACCESS_GRANTED"
+                    },
+                    {
+                      "a": "{{3.`2`}}",
+                      "o": "text:pattern",
+                      "b": "^[^ @/]+@[^ @/]+$"
+                    },
+                    {
+                      "a": "{{3.`4`}}",
+                      "o": "exist"
+                    },
+                    {
+                      "a": "{{ifempty(3.`12`; \"EMPTY\")}}",
+                      "o": "text:equal",
+                      "b": "EMPTY"
+                    }
+                  ],
+                  [
+                    {
+                      "a": "{{3.`__IMTLENGTH__`}}",
+                      "o": "text:equal",
+                      "b": "1"
+                    },
+                    {
+                      "a": "{{3.`7`}}",
+                      "o": "text:equal",
+                      "b": "ENROLLED"
+                    },
+                    {
+                      "a": "{{3.`9`}}",
+                      "o": "text:equal",
+                      "b": "ACCESS_GRANTED"
+                    },
+                    {
+                      "a": "{{3.`2`}}",
+                      "o": "text:pattern",
+                      "b": "^[^ @/]+@[^ @/]+$"
+                    },
+                    {
+                      "a": "{{3.`4`}}",
+                      "o": "exist"
+                    },
+                    {
+                      "a": "{{ifempty(3.`12`; \"EMPTY\")}}",
+                      "o": "text:equal",
+                      "b": "EMPTY"
+                    }
+                  ]
+                ]
+              }
+            },
+            {
+              "id": 6,
+              "module": "google-sheets:updateCell",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "select": "map",
+                "cell": "H{{3.`__ROW_NUMBER__`}}",
+                "value": "ENROLLED",
+                "valueInputOption": "USER_ENTERED",
+                "spreadsheetId": "REPLACE_WITH_TEST_SHEET_ID",
+                "sheetId": "Enrolments"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 900,
+                  "y": 0
+                }
+              },
+              "filter": {
+                "name": "Confirmed member",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{2.statusCode}}",
+                      "o": "text:equal",
+                      "b": "200"
+                    },
+                    {
+                      "a": "{{2.data.userId}}",
+                      "o": "exist"
+                    },
+                    {
+                      "a": "{{2.data.courseId}}",
+                      "o": "text:equal",
+                      "b": "{{3.`4`}}"
+                    }
+                  ]
+                ]
+              }
+            },
+            {
+              "id": 7,
+              "module": "google-sheets:updateCell",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "select": "map",
+                "cell": "M{{3.`__ROW_NUMBER__`}}",
+                "value": "{{formatDate(now; \"YYYY-MM-DD HH:mm:ss\"; \"UTC\")}} UTC",
+                "valueInputOption": "USER_ENTERED",
+                "spreadsheetId": "REPLACE_WITH_TEST_SHEET_ID",
+                "sheetId": "Enrolments"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1200,
+                  "y": 0
+                }
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 5,
+              "module": "google-sheets:updateCell",
+              "version": 2,
+              "parameters": {},
+              "filter": {
+                "name": "Missing email",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{3.`__IMTLENGTH__`}}",
+                      "o": "text:equal",
+                      "b": "1"
+                    },
+                    {
+                      "a": "{{ifempty(3.`2`; \"EMPTY\")}}",
+                      "o": "text:equal",
+                      "b": "EMPTY"
+                    },
+                    {
+                      "a": "{{ifempty(3.`11`; \"EMPTY\")}}",
+                      "o": "text:equal",
+                      "b": "EMPTY"
+                    }
+                  ]
+                ]
+              },
+              "mapper": {
+                "select": "map",
+                "cell": "L{{3.`__ROW_NUMBER__`}}",
+                "value": "Missing student_email. Access on hold.",
+                "valueInputOption": "USER_ENTERED",
+                "spreadsheetId": "REPLACE_WITH_TEST_SHEET_ID",
+                "sheetId": "Enrolments"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 600,
+                  "y": 300
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": true,
+      "slots": null,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    }
+  }
+}
