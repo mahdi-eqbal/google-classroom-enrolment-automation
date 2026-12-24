@@ -1,0 +1,2 @@
+enrolment_id,student_name,student_email,class_name,course_id,folder_id,registration_status,classroom_status,invitation_id,drive_access_status,processed_at,last_error,membership_verified_at
+ENR-001,Demo Student,student@example.org,Demo Class,COURSE_ID,FOLDER_ID,COMPLETED,INVITED,INVITATION_ID,ACCESS_GRANTED,,,
